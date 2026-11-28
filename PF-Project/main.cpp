@@ -114,6 +114,15 @@ void drawMenu(RenderWindow& window);
 void drawPlaying(RenderWindow& window);
 void drawGameOver(RenderWindow& window);
 
+// BONUS - SHADOW AND HOLD
+int getShadowRow();
+void drawShadow(RenderWindow& window);
+void drawHoldBox(RenderWindow& window);
+void holdPiece();
+
+
+
+
 // Other teams' functions and Feature 8 (placeholders for now)
 void updateFalling();      // Task 3, teammate SAFWISH
 void hardDrop();           // Task 3, teammate SAFWISH
@@ -302,6 +311,9 @@ void handleInput(RenderWindow& window)
                 break;
             case Keyboard::Key::Escape:
                 pressedKey = KEY_ESC;
+                break;
+            case Keyboard::Key::C:
+                pressedKey = KEY_HOLD;
                 break;
             default:
                 pressedKey = KEY_NONE;
@@ -710,6 +722,10 @@ void handlePlayingInput()
         hardDrop();
         break;
 
+    case KEY_HOLD:
+        holdPiece();
+        break;
+
     case KEY_ESC:
         saveGame();
         gameState = MENU;
@@ -757,8 +773,10 @@ void drawMenu(RenderWindow& window)
 void drawPlaying(RenderWindow& window)
 {
     drawBoard(window);
+    drawShadow(window);       // Bonus: outline goes under the piece
     drawPiece(window);
     drawSidePanel(window);
+    drawHoldBox(window);      // Bonus: the held piece box
 }
 
 void drawGameOver(RenderWindow& window)
@@ -864,4 +882,89 @@ bool loadGame()
     updateSpeed();                  // fall speed matches the loaded level
     fin.close();
     return true;
+}
+
+
+
+// ============================================================
+// BONUS - SHADOW AND HOLD
+// ============================================================
+
+// Finds the row where the falling piece would land if dropped straight down
+int getShadowRow()
+{
+    int row = pieceRow;
+    while (canPlace(shape, row + 1, pieceCol))
+    {
+        row++;
+    }
+    return row;
+}
+
+// Draws an outline of the piece at its landing spot
+void drawShadow(RenderWindow& window)
+{
+    int shadowRow = getShadowRow();
+
+    for (int r = 0; r < 4; r++)
+    {
+        for (int c = 0; c < 4; c++)
+        {
+            if (shape[r][c] == '#')
+            {
+                RectangleShape outline({ CELL - 2, CELL - 2 });
+                outline.setFillColor(Color(0, 0, 0, 0));
+                outline.setOutlineColor(colors[currentPiece + 1]);
+                outline.setOutlineThickness(2.f);
+                outline.setPosition({ BOARD_X + (pieceCol + c) * CELL + 1,
+                                      BOARD_Y + (shadowRow + r) * CELL + 1 });
+                window.draw(outline);
+            }
+        }
+    }
+}
+
+// Shows the held piece in the side panel
+void drawHoldBox(RenderWindow& window)
+{
+    drawText(window, "HOLD", PANEL_X, 400, 22);
+    if (heldPiece != -1)
+    {
+        drawMiniPiece(window, heldPiece, PANEL_X, 435);
+    }
+}
+
+// Swaps the falling piece with the held piece (or stores it if the hold is empty).
+// Only once per piece: canHold is set back to true when the next piece spawns.
+void holdPiece()
+{
+    if (!canHold)
+    {
+        return;
+    }
+
+    if (heldPiece == -1)
+    {
+        heldPiece = currentPiece;
+        spawnPiece();                  // starts a new piece from the NEXT slot
+    }
+    else
+    {
+        int temp = currentPiece;
+        currentPiece = heldPiece;
+        heldPiece = temp;
+
+        loadShape(currentPiece);
+        pieceRow = START_ROW;
+        pieceCol = START_COL;
+        frameCounter = 0;
+
+        if (!canPlace(shape, pieceRow, pieceCol))
+        {
+            endGame();
+            return;
+        }
+    }
+
+    canHold = false;                   // no more holds until the next piece
 }
