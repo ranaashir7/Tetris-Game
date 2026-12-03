@@ -170,7 +170,7 @@ void holdPiece();
 int main()
 {
     srand(static_cast<unsigned>(time(nullptr)));
-    RenderWindow window(VideoMode({ 520, 640 }), "Tetris");
+    RenderWindow window(VideoMode({ 520, 640 }), "Tetris by 2 Majors 1 Minor");
     window.setFramerateLimit(60);
 
     setupGame();
@@ -751,23 +751,139 @@ void handleGameOverInput() {
     }
 }
 
-void drawMenu(RenderWindow& window) {
-    drawText(window, "TETRIS", 150, 120, 56, Color(0, 255, 255));
+// Draws text centred horizontally on centerX (used for the menu)
+void drawCenteredText(RenderWindow& window, const string& words, float centerX, float y, int size, Color color) {
+    if (!fontLoaded) {
+        return;
+    }
+    Text text(font, words, size);
+    text.setFillColor(color);
+    FloatRect bounds = text.getLocalBounds();
+    text.setPosition({ centerX - bounds.position.x - bounds.size.x / 2.f, y });
+    window.draw(text);
+}
 
+// Background for the menu: purple gradient, warm glow, sparkles and faded blocks
+void drawMenuBackground(RenderWindow& window) {
+    // vertical gradient: dark plum at the top, deep indigo at the bottom
+    const int BANDS = 64;
+    float bandHeight = 640.f / BANDS;
+    for (int i = 0; i < BANDS; i++) {
+        float t = static_cast<float>(i) / (BANDS - 1);
+        Color c(static_cast<unsigned char>(48 - 12 * t),
+            static_cast<unsigned char>(14 + 6 * t),
+            static_cast<unsigned char>(62 + 10 * t));
+        RectangleShape band({ 520.f, bandHeight + 1.f });
+        band.setFillColor(c);
+        band.setPosition({ 0.f, i * bandHeight });
+        window.draw(band);
+    }
+
+    // soft orange glow in the centre: stacked circles with low opacity
+    for (int i = 0; i < 10; i++) {
+        float radius = 260.f - i * 24.f;
+        CircleShape glow(radius);
+        glow.setOrigin({ radius, radius });
+        glow.setPosition({ 260.f, 300.f });
+        glow.setFillColor(Color(255, 140, 60, 14));
+        window.draw(glow);
+    }
+
+    // faint grid lines
+    for (int x = 0; x <= 520; x += 40) {
+        RectangleShape line({ 1.f, 640.f });
+        line.setFillColor(Color(255, 255, 255, 12));
+        line.setPosition({ static_cast<float>(x), 0.f });
+        window.draw(line);
+    }
+    for (int y = 0; y <= 640; y += 40) {
+        RectangleShape line({ 520.f, 1.f });
+        line.setFillColor(Color(255, 255, 255, 12));
+        line.setPosition({ 0.f, static_cast<float>(y) });
+        window.draw(line);
+    }
+
+    // small gold sparkles
+    float sparkX[8] = { 90.f, 210.f, 330.f, 440.f, 60.f, 395.f, 150.f, 300.f };
+    float sparkY[8] = { 60.f, 40.f, 90.f, 150.f, 380.f, 420.f, 560.f, 610.f };
+    for (int i = 0; i < 8; i++) {
+        RectangleShape spark({ 4.f, 4.f });
+        spark.setFillColor(Color(255, 210, 90, 200));
+        spark.setPosition({ sparkX[i], sparkY[i] });
+        window.draw(spark);
+    }
+
+    // faded tetromino blocks in the corners
+    float decoX[10] = { 28.f, 436.f, 56.f, 412.f, 18.f, 470.f, 440.f, 30.f, 400.f, 470.f };
+    float decoY[10] = { 470.f, 110.f, 540.f, 520.f, 250.f, 330.f, 210.f, 380.f, 60.f, 560.f };
+    int decoPiece[10] = { 1, 3, 5, 2, 4, 6, 7, 1, 3, 4 };
+    for (int i = 0; i < 10; i++) {
+        Color c = colors[decoPiece[i]];
+        c.a = 60;                              // faded so the menu text stands out
+        RectangleShape block({ 22.f, 22.f });
+        block.setFillColor(c);
+        block.setPosition({ decoX[i], decoY[i] });
+        window.draw(block);
+    }
+}
+
+// Main menu: title, team line, a panel with the three options, and a footer
+void drawMenu(RenderWindow& window) {
+    drawMenuBackground(window);
+
+    // title with a dark shadow behind it
+    drawCenteredText(window, "TETRIS", 263.f, 73.f, 64, Color(0, 0, 0, 180));
+    drawCenteredText(window, "TETRIS", 260.f, 70.f, 64, Color(255, 190, 50));
+
+    drawCenteredText(window, "Project by the goats", 260.f, 165.f, 18, Color(150, 150, 160));
+    drawCenteredText(window, "Team Name: 2 Majors 1 Minor", 260.f, 192.f, 16, Color(255, 220, 60));
+
+    // thin cyan line under the title
+    RectangleShape accent({ 200.f, 2.f });
+    accent.setFillColor(Color(255, 190, 50));
+    accent.setPosition({ 160.f, 224.f });
+    window.draw(accent);
+
+    // panel shadow, then the panel
+    RectangleShape panelShadow({ 260.f, 200.f });
+    panelShadow.setFillColor(Color(0, 0, 0, 120));
+    panelShadow.setPosition({ 136.f, 262.f });
+    window.draw(panelShadow);
+
+    RectangleShape panel({ 260.f, 200.f });
+    panel.setFillColor(Color(28, 30, 42, 235));
+    panel.setOutlineColor(Color(90, 200, 220));
+    panel.setOutlineThickness(2.f);
+    panel.setPosition({ 130.f, 256.f });
+    window.draw(panel);
+
+    // the three options, with a highlight behind the selected one
     string options[3] = { "New Game", "Continue", "Exit" };
     for (int i = 0; i < 3; i++) {
-        float y = 250.f + i * 60.f;
+        float y = 284.f + i * 60.f;
+
         if (i == menuChoice) {
-            drawText(window, "> " + options[i], 180, y, 30, Color(255, 255, 0));
+            RectangleShape highlight({ 220.f, 44.f });
+            highlight.setFillColor(Color(255, 220, 60, 45));
+            highlight.setOutlineColor(Color(255, 220, 60));
+            highlight.setOutlineThickness(1.f);
+            highlight.setPosition({ 150.f, y - 8.f });
+            window.draw(highlight);
+
+            drawCenteredText(window, options[i], 260.f, y, 28, Color(255, 220, 60));
         }
         else {
-            drawText(window, "  " + options[i], 180, y, 30);
+            drawCenteredText(window, options[i], 260.f, y, 28, Color(230, 230, 235));
         }
     }
 
+    // message under the panel
     if (showNoSave) {
-        drawText(window, "No saved game", 180, 440, 22, Color(255, 0, 0));
+        drawCenteredText(window, "No saved game", 260.f, 470.f, 18, Color(255, 80, 80));
     }
+
+    // footer hint
+    drawCenteredText(window, "Up/Down: choose    Enter: select", 260.f, 600.f, 14, Color(120, 120, 130));
 }
 
 void drawPlaying(RenderWindow& window) {
