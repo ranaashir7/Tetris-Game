@@ -37,7 +37,7 @@ char pieces[7][4][4];       // the 7 pieces, loaded from pieces.txt
 bool piecesLoaded;
 
 Color colors[8] = {
-    Color(25, 25, 45),      // 0: empty
+    Color(28, 28, 32),      // 0: empty
     Color(0, 255, 255),     // 1: I (cyan)
     Color(255, 255, 0),     // 2: O (yellow)
     Color(170, 90, 255),    // 3: T (purple)
@@ -269,7 +269,7 @@ void updateGame() {
 // Clears frame and renders current screen
 void drawGame(RenderWindow& window)
 {
-    window.clear(Color(15, 15, 30));
+    window.clear(Color(10, 10, 14));
 
     if (!piecesLoaded) {
         drawError(window);
